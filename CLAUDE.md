@@ -9,9 +9,12 @@ rediscovering it. It is not user-facing documentation — for that, see
 
 OpenJES Scheduler — Mainframe Batch Job Automation Subsystem. An
 educational, CA-7-style batch job scheduler for Hercules-emulated
-MVS 3.8J (TK4-/TK5). REXX + JCL + ISPF panels, with an optional,
-separate, higher-risk Assembler layer. Not production software, no
-DB2/CICS dependency — see `doc/NOTICE.md`.
+MVS 3.8J (TK4-/TK5). REXX + JCL + ISPF panels.
+
+**Branch layout:** `main` is the clean scheduler with no Assembler
+source. `asm-preview` is the same tree plus the optional, separate,
+higher-risk V1.1 assembler layer. Not production software, no DB2/CICS
+dependency — see `doc/NOTICE.md`.
 
 ## Architecture / file map
 
@@ -19,29 +22,24 @@ DB2/CICS dependency — see `doc/NOTICE.md`.
   other module is either a called-once helper (`OJSCAL`, `OJSCYC`,
   `OJSSUB`, `OJSLOG`) or an ISPF screen's driver exec (`OJSxxxX`
   naming convention).
-- `jcl/` — install JCL (`OJSINST`), the assemble/link job
-  (`OJSASM`), and every sample job (the control table's `DSN=`/
-  `MEMBER=` defaults point here).
+- `jcl/` — install JCL (`OJSINST`) and every sample job (the control
+  table's `DSN=`/`MEMBER=` defaults point here).
 - `panels/` — ISPF panels, one per screen (`OJSxxxP` naming
   convention), plus `OJSPRM` (a generic single-value pop-up reused
   by `H`/`RR`/`CX`/`FC` and by any new screen needing one prompt
   rather than a dedicated new panel).
 - `control/OPENJES.CONTROL.txt` — the shipped starting schedule.
   Field docs live in its own header comment block.
-- `msgs/`, `asm/`, `proclib/` — ISPF messages; the V1.1 Assembler
-  preview source (deliberately not in either main distribution
-  artifact); the STC proc for it.
-- `dist/` — two self-unloading JCL decks (`OJSBUILD.jcl` for the
-  REXX/JCL/ISPF/learning-platform layer, `OJSASMBUILD.jcl` for the
-  six Assembler source members only; none of them are used by the
-  scheduler or the curriculum), one AWS-format virtual tape
-  image (`OJS-DIST.aws`, 8 files, same REXX/JCL/ISPF layer, unloaded
-  via IEBUPDTE/IEBGENER JCL rather than being JCL itself) plus the
-  Python generators that produce all three (`build_iebupdte.py`,
-  `build_awstape.py`, `build_asmbuild.py`).
+- `msgs/` — ISPF messages. (`asm/` and its `proclib/` are only on the
+  `asm-preview` branch.)
+- `dist/` — `OJSBUILD.jcl`, one self-unloading JCL deck for the
+  REXX/JCL/ISPF/learning-platform layer, plus the AWS-format virtual
+  tape image (`OJS-DIST.aws`). The separate `OJSASMBUILD.jcl` deck is
+  only on `asm-preview`.
 - `doc/` — `OVERVIEW.md` (read first), `README.md` (full reference),
   `INSTALL.md`, `ROADMAP.md`, `CA7-FIDELITY.md`, `NOTICE.md`,
-  `v1-assembler-preview.md`, `OJS-TAPE-INDEX.txt`, and
+  `v1-assembler-preview.md` (kept as design reference for
+  `asm-preview`), `OJS-TAPE-INDEX.txt`, and
   `learning-platform/` (15-part curriculum).
 
 ## Hard constraints — violating these has caused real, shipped bugs
@@ -146,7 +144,7 @@ any new sample JCL file — this is cheap and has caught real mistakes
 1. Column check across every source file touched (and it's cheap
    enough to just re-run across everything, not just what you think
    changed): `rexx/*.rexx jcl/*.jcl control/*.txt panels/*.panel
-   msgs/*.msg asm/*.asm asm/*.copy proclib/*.proc
+   msgs/*.msg
    doc/OJS-TAPE-INDEX.txt`.
 2. `python3 -m py_compile` on every generator script touched.
 3. Run whichever generator(s) are affected by what changed — if you
@@ -190,6 +188,5 @@ any new sample JCL file — this is cheap and has caught real mistakes
 `doc/CA7-FIDELITY.md` before claiming anything is "how real CA-7
 works" — it's already been researched and sourced; don't re-guess.
 `doc/ROADMAP.md` for what's intentionally not built yet, organized by
-effort. `doc/v1-assembler-preview.md` before touching anything in
-`asm/` — meaningfully higher risk than everything else here, and that
-document already explains exactly why.
+effort. The optional assembler layer lives on `asm-preview`, with
+`doc/v1-assembler-preview.md`; it is not part of this clean branch.

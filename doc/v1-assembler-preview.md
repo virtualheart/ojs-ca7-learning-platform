@@ -1,5 +1,10 @@
 # OpenJES Scheduler — Mainframe Batch Job Automation Subsystem
 
+> **Branch note:** this `main` branch does not include the Assembler
+> implementation. The source and build JCL described below live on the
+> `asm-preview` branch; this document is kept here as design and risk
+> reference only.
+
 **V1.1 Assembler Preview.** ("Subsystem" in the project's own name
 above is a descriptive product name, the same loose sense CA-7 or any
 other workload-automation product uses it in — **not** a claim about

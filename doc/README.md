@@ -1,11 +1,12 @@
 # OpenJES Scheduler — Mainframe Batch Job Automation Subsystem
 
-**REXX scheduler core, CA-7 style ISPF screens, and an optional V1.1
-Assembler preview.**
+**REXX scheduler core and CA-7 style ISPF screens — clean branch.**
 
-The REXX + JCL + ISPF layers are the complete, working scheduler and
-the entire learning curriculum. Nothing under `asm/` is used by them;
-that layer is a separate, higher-risk experiment you can ignore.
+This `main` branch is the complete, working scheduler and the entire
+learning curriculum. It intentionally contains **no Assembler source**
+and no ASM build jobs. The optional V1.1 Assembler preview lives on
+the `asm-preview` branch; `doc/v1-assembler-preview.md` is kept here as
+design reference only.
 
 **Read `doc/NOTICE.md` first.** This is educational software for a
 Hercules/TK4-/TK5 emulated mainframe lab — not production, not
@@ -43,10 +44,9 @@ adds the advanced queue-control actions those schedulers are known
 for (hold-until-a-date vs. hold-indefinitely, override/rerun including
 "rerun from the top," force-complete), adds CA-7's own queue-
 maintenance vocabulary (`LQ`, `RQMTS`), includes a 15-part **CA-7
-Learning Platform** curriculum (`doc/learning-platform/`), and
-includes a **preview** of the V1.1 Assembler-resident trigger task
-described in `doc/v1-assembler-preview.md` — read that document's risk
-section before touching anything under `asm/`.
+Learning Platform** curriculum (`doc/learning-platform/`). The
+optional V1.1 Assembler trigger task is deliberately not part of this
+branch; see `asm-preview`.
 
 ## Scheduler core (batch side)
 
@@ -467,40 +467,21 @@ The lessons are also installable directly onto the mainframe as
 FILE008), so you can browse them in ISPF while working through the
 exercises instead of needing a second device.
 
-## V1.1 Assembler preview
+## V1.1 Assembler preview — separate branch
 
-`asm/OJSRES.asm` (a resident trigger task) and `asm/OJSJTE.asm` (a
-job/step termination exit) are a **preview** of moving `OJSCHED`'s
-wake-up mechanism from timer-based re-drive to event-driven ECB
-posting. `OJSRES` waits on a common-storage ECB instead of polling;
-`OJSJTE` posts it when a job completes; `OJSRES` then resubmits the
-existing `OJSCHED.jcl` — no scheduling logic was moved to Assembler,
-only the trigger. Since the prior release, this now includes a real
-**circular queue** (`OJSJTE`'s multiple concurrent instances
-CS-protected-claim slots; `OJSRES` drains them all before one
-re-drive) instead of a single handoff slot, and a companion
-**`OJSSTOP`** utility for shutting `OJSRES` down cleanly.
-
-**Read `doc/v1-assembler-preview.md` before assembling or activating
-anything here.** `OJSJTE` specifically runs inside the address space
-of every terminating job, in supervisor state — a different, higher
-risk category than every REXX/JCL/ISPF file in this project, where a
-mistake fails only that batch job or that screen. The preview document
-is explicit about which field-level details are sourced from the real
-MVS 3.8J CVT macro (`CVTPTR`, `CVTSHRVM` — confirmed, not guessed) and
-which remain illustrative technique rather than confirmed values (the
-exit parameter-list layout, the exact activation mechanism, and the
-CSA scan bound, since no single field for "CSA length" exists), and
-gives a staged, safety-first path for anyone who wants to actually try
-it.
+This `main` branch does **not** include the Assembler trigger layer.
+The source (`asm/`), `dist/OJSASMBUILD.jcl`, `jcl/OJSASM.jcl`,
+`jcl/OJSDIAG.jcl`, `jcl/OJSSTOP.jcl`, and `proclib/OJSRES.proc` are on
+the `asm-preview` branch, together with the full design/risk document.
+Nothing in the scheduler or the learning curriculum depends on them.
 
 ## Known, intentional limitation (batch scheduler)
 
 TSO REXX has no native "sleep." `OJSCHED` uses a coarse `TIME('E')`
 spin-wait only for a long-lived foreground/STC test session
 (`MAXCYCLE=0`); normal batch use keeps `MAXCYCLE=1` and relies on
-external re-drive. The V1.1 preview above is the proper fix for this,
-once it's past preview stage.
+external re-drive. The optional event-driven preview on `asm-preview` is the
+architectural answer to this; it is not included here.
 
 ## Files in this release
 
@@ -537,7 +518,6 @@ once it's past preview stage.
 | `msgs/OJSMSGS.msg` | ISPF message member |
 | `jcl/OJSINST.jcl` | One-time install — allocates all datasets/libraries |
 | `jcl/OJSCHED.jcl` | Runs one scheduler cycle |
-| `jcl/OJSASM.jcl` | **New** — assemble + link-edit the V1.1 preview |
 | `jcl/PAY001.jcl` etc. | Sample dependency chain + calendar-triggered jobs |
 | `jcl/FEEDA01.jcl`, `FEEDB01.jcl`, `MERGE01.jcl` | Multi-predecessor dependency example |
 | `jcl/CLOSEUS1.jcl`, `CLOSEEU1.jcl`, `CLOSEAP1.jcl`, `GLCONSOL.jcl` | **New** — three-way multi-predecessor, deliberately no `TIME=` |
@@ -546,46 +526,28 @@ once it's past preview stage.
 | `jcl/LATERPT1.jcl` | **New** — due-out/late-job example (`DUEOUT=`) |
 | `jcl/EXTRACT1.jcl`, `VALIDAT1.jcl`, `LOAD01.jcl`, `NOTIFY01.jcl`, `CLEANUP1.jcl` | Generic 5-stage capstone pipeline |
 | `control/OPENJES.CONTROL.txt` | Sample control table — every cycle type, a hold-with-expiry example, and the capstone pipeline |
-| `asm/OJSANCH.copy` | **New** — CSA anchor block DSECT |
-| `asm/OJSMAC.copy` | **New** — shared Assembler macros |
-| `asm/OJSRES.asm` | **New** — resident trigger task |
-| `asm/OJSJTE.asm` | Job/step termination exit — circular-queue producer |
-| `asm/OJSSTOP.asm` | **New** — companion STOP utility for `OJSRES` |
-| `jcl/OJSSTOP.jcl` | **New** — runs the STOP utility |
-| `proclib/OJSRES.proc` | Started-task PROC |
 | `doc/NOTICE.md` | Educational-use-only statement, read first |
 | `doc/ROADMAP.md` | **New** — candidate future features, by area |
 | `doc/INSTALL.md` | **New** — single concrete install walkthrough |
 | `doc/OJS-TAPE-INDEX.txt` | CBT-tape-style index for the distribution tape |
 | `doc/learning-platform/*.md` | **New** — the 15-part CA-7 Learning Platform curriculum (orientation + 14 lessons) |
-| `doc/v1-assembler-preview.md` | Required reading before touching `asm/` |
+| `doc/v1-assembler-preview.md` | Design/risk notes for the separate `asm-preview` branch |
 | `dist/OJSBUILD.jcl` | Self-unloading IEBUPDTE/IEBGENER deck (REXX/JCL/ISPF/learning-platform layer only — see below) |
 | `dist/OJS-DIST.aws` | AWS-format virtual tape image, 8 files (FILE001–FILE008, same layer only) |
-| `dist/OJSASMBUILD.jcl` | Self-unloading deck for the V1.1 preview's six source members only, deliberately separate from the two above |
 
-**Note on this table:** the two artifacts above are generated by Python
-scripts on the development side (`build_iebupdte.py`, `build_awstape.py`,
-`build_asmbuild.py`). Those scripts never run on, or belong on, the
-mainframe — they're the equivalent of a build tool that produces a
-finished file, not something you upload or execute. They aren't part
-of this release package, and everything in it is mainframe-native
-(REXX, JCL, Assembler, ISPF panels, and plain-text documentation) —
-nothing you receive requires anything other than a 3270 session.
+**Note on this table:** the artifacts above are generated by Python
+scripts on the development side. Those scripts never run on, or belong
+on, the mainframe — they're the equivalent of a build tool that
+produces a finished file, not something you upload or execute. They
+aren't part of this release package, and everything in it is
+mainframe-native (REXX, JCL, ISPF panels, and plain-text
+documentation) — nothing you receive requires anything other than a
+3270 session.
 
-**Note on distribution scope:** `OJSBUILD.jcl` and `OJS-DIST.aws`
-package the REXX/JCL/ISPF layer, which is safe to load and run without
-any further decision-making. The `asm/`, `proclib/`, and
-`jcl/OJSASM.jcl`/`jcl/OJSDIAG.jcl` files are deliberately **not**
-bundled into either distribution artifact — given the risk profile
-described above, this project would rather you fetch and read those
-files individually, having already read
-`doc/v1-assembler-preview.md`, than have them arrive automatically as
-part of a routine "unpack everything" step.
-`dist/OJSASMBUILD.jcl` makes fetching them easier without changing
-that separation — it's its own explicit, separate upload-and-submit
-(one file instead of six manual pastes for the six source members),
-never part of the main install path, never something you'd get by
-accident while installing the scheduler itself.
+**Note on distribution scope:** `OJSBUILD.jcl` packages the complete
+REXX/JCL/ISPF scheduler. `OJS-DIST.aws` is a historical tape snapshot
+and may still contain reference text about the preview; rebuild it if
+you need a fully clean tape. The preview itself is on `asm-preview`.
 
 ## Installing — three ways (REXX/JCL/ISPF layer)
 
@@ -593,10 +555,9 @@ accident while installing the scheduler itself.
 dataset, uploading, exactly what each job does — see
 `doc/INSTALL.md`.** What follows here is the short summary.
 
-**1. Paste-and-run.** Run `OJSINST.jcl` once (this now also allocates
-`OJS.ASM`/`OJS.LOADLIB` for the V1.1 preview, whether or not you use
-them), then submit `OJSBUILD.jcl` to populate the REXX/JCL/ISPF
-libraries from inline `SYSIN` data.
+**1. Paste-and-run.** Run `OJSINST.jcl` once, then submit
+`OJSBUILD.jcl` to populate the REXX/JCL/ISPF libraries from inline
+`SYSIN` data.
 
 **2. AWS virtual tape.** Attach `dist/OJS-DIST.aws` to a Hercules tape
 device and unload FILE001–FILE008.
@@ -604,11 +565,8 @@ device and unload FILE001–FILE008.
 **3. Real `.xmit`.** Still has to come from TSO's own `TRANSMIT`
 command — see prior release notes; unchanged.
 
-The V1.1 preview files are not in either main artifact —
-`dist/OJSASMBUILD.jcl` is a separate, self-unloading deck for just
-those six source members (including `OJSDIAG`, a read-only
-diagnostic probe worth running first); see `doc/INSTALL.md`'s Step 6
-or `doc/v1-assembler-preview.md` before submitting it.
+The Assembler preview is not in this branch at all. See
+`asm-preview` for its source, build decks, and design notes.
 
 ## Testing on Hercules / TK4-/TK5
 
@@ -726,8 +684,7 @@ or `doc/v1-assembler-preview.md` before submitting it.
     `TIME=`) never appears at all — it has no calendar basis to
     forecast from.
 
-**V1.1 Assembler preview**: see the staged path in
-`doc/v1-assembler-preview.md` — do not skip to activation.
+**V1.1 Assembler preview**: not in this branch; see `asm-preview`.
 
 ## Honest caveats
 
@@ -854,9 +811,8 @@ or `doc/v1-assembler-preview.md` before submitting it.
   chain and double-tapemark EOT re-verified after adding the new
   panels/modules); its *contents* carry the caveats above.
 - Real `.xmit` still cannot be faked outside TSO's `TRANSMIT`.
-- **The V1.1 Assembler preview has its own, more serious set of
-  caveats** — see `doc/v1-assembler-preview.md` rather than treating
-  this bullet list as covering it.
+- The optional Assembler preview has its own, more serious caveats;
+  it is kept off this branch for that reason.
 
 ## Next steps
 

@@ -20,12 +20,9 @@ Learning Platform's lessons, and the starting control table all travel
 separate files one at a time — one carrier dataset, two members, and
 two `SUBMIT`s get everything onto the system.
 
-(If you also want the optional V1.1 Assembler preview — Step 6 below
-— that's three more files, `dist/OJSASMBUILD.jcl`, `jcl/OJSASM.jcl`,
-and `jcl/OJSDIAG.jcl` (a read-only diagnostic probe worth running
-first), uploaded the same way. Still not "dozens of files": all six
-actual Assembler source members travel inside `OJSASMBUILD.jcl` the
-same way everything else travels inside `OJSBUILD.jcl`.)
+This clean branch deliberately omits the optional V1.1 Assembler
+preview. Its source, `OJSASMBUILD.jcl`, and assemble/link JCL live on
+the `asm-preview` branch; nothing below needs them.
 
 ## A note on "compiling" — there is no COBOL here
 
@@ -39,16 +36,11 @@ a typical COBOL/JCL shop install. Concretely:
 - **JCL** is just submitted — no build step of any kind.
 - **ISPF panels** are plain PDS members read by `ISPPLIB` at display
   time — not compiled either.
-- The **one and only thing in this entire project that actually gets
-  assembled** is the optional V1.1 preview (`OJSRES`/`OJSJTE`/
-  `OJSSTOP`, written in Assembler, not COBOL) — covered separately as
-  Step 6 below, entirely optional, and with its own considerably more
-  serious risk framing you should read before touching it.
+- There is **no assembler in this branch at all**. The optional V1.1
+  preview (`OJSRES`/`OJSJTE`/`OJSSTOP`) is on `asm-preview`.
 
 If "compile all" was on your checklist, the honest answer is: nothing
-needs to for the scheduler itself to run — Steps 1–5 below are the
-whole install. Step 6 exists, is optional, and is the only place
-"assemble" applies.
+needs compiling. Steps 1–5 below are the whole install.
 
 ## Step 0 — the `userid.qualifier(member)` naming convention
 
@@ -170,9 +162,7 @@ library:
 | `USER.JCL` | Every sample/capstone JCL member (PDS) |
 | `OJS.PANELS` | Every ISPF panel (PDS) |
 | `OJS.MSGS` | ISPF message member (PDS) |
-| `OJS.ASM` | V1.1 Assembler preview source (PDS, Step 6 only) |
 | `OJS.LEARN` | CA-7 Learning Platform lessons (PDS) |
-| `OJS.LOADLIB` | V1.1 Assembler preview load modules (PDS, Step 6 only) |
 
 A security/authorization message on any `ALLOC` step is the Step 0
 fork — redo with your userid substituted throughout, or ask whoever
@@ -196,8 +186,8 @@ individual uploading:
 5. `OJS.MSGS` ← the ISPF message member
 6. `OJS.LEARN` ← every lesson in the CA-7 Learning Platform
 
-(`OJS.ASM`/`OJS.LOADLIB`, the V1.1 Assembler preview, are deliberately
-**not** part of this deck — see Step 6.)
+The optional Assembler preview is deliberately not part of this
+branch or this deck.
 
 ## Step 5 — verify
 
@@ -219,51 +209,12 @@ From here, the main `README.md`'s testing section and the CA-7
 Learning Platform (`doc/learning-platform/00-START-HERE.md`) are the
 next stops.
 
-## Step 6 (optional) — the one actual compile step: V1.1 Assembler preview
+## Step 6 — optional Assembler preview (not in this branch)
 
-Skip this entirely unless you specifically want it — the scheduler is
-completely functional without it, using timer-based re-drive instead
-of event-driven wake-up. If you do want it:
-
-1. **Read `doc/v1-assembler-preview.md` in full before doing anything
-   else.** This is a meaningfully higher-risk category than every
-   REXX/JCL/ISPF file covered in Steps 1–5 — one of its three modules
-   runs inside the address space of every terminating job on your
-   system.
-2. Upload `dist/OJSASMBUILD.jcl`, `jcl/OJSASM.jcl`, and
-   `jcl/OJSDIAG.jcl` into the same carrier PDS you used in Step 2
-   (`HERC01.OJS.CNTL(OJSASMBD)`, `(OJSASM)`, and `(OJSDIAG)` — member
-   names don't have to match file names, but keep them memorable).
-   Same upload methods as Step 2 — FTP, 3270 paste, or the AWS tape's
-   `FILE002`-adjacent content.
-3. `SUBMIT 'HERC01.OJS.CNTL(OJSASMBD)'`. One job, one step — loads
-   all six ASM source members (`OJSANCH`, `OJSMAC`, `OJSRES`,
-   `OJSJTE`, `OJSSTOP`, `OJSDIAG`) into `OJS.ASM` from inline source,
-   the same self-unloading pattern as `OJSBUILD.jcl` in Step 4, scoped
-   to just these six members. This is what used to require five (now
-   six) separate manual pastes — now it's one upload, one submit.
-4. `SUBMIT 'HERC01.OJS.CNTL(OJSDIAG)'` — assembles, link-edits, and
-   **runs** `OJSDIAG`, a read-only diagnostic probe, before touching
-   anything riskier. Check the job's log (SDSF's `LOG` panel, or your
-   system console log — this is where `WTO` messages go, not
-   `SYSOUT`) for a sequence of `OJSDIAG -` messages. If they all
-   print through to `OJSDIAG - ALL CHECKS COMPLETE - NO ABEND`, the
-   CVT/CSA access `OJSFANCH` depends on and the CS instruction the
-   circular queue depends on both work on your system. If something
-   abends partway through, the *last* message actually printed tells
-   you which mechanism failed — see `doc/v1-assembler-preview.md` for
-   what each message means and what to do next. This step was added
-   directly from real feedback: someone testing on a different,
-   later-generation system hit an S0C1 with no way to tell which
-   mechanism was responsible — this makes that diagnosis possible
-   without needing a dump.
-5. `SUBMIT 'HERC01.OJS.CNTL(OJSASM)'` — assembles and link-edits all
-   three real modules into `OJS.LOADLIB`. Confirm a clean
-   assemble/link with no unresolved references. This step, by itself,
-   has zero effect on any running job.
-6. Follow the staged, safety-first activation path in
-   `doc/v1-assembler-preview.md` from there — do not skip straight to
-   activating `OJSJTE` as a system exit.
+The V1.1 preview source, `dist/OJSASMBUILD.jcl`, `jcl/OJSASM.jcl`,
+`jcl/OJSDIAG.jcl`, `jcl/OJSSTOP.jcl`, and `proclib/OJSRES.proc` are on
+the `asm-preview` branch. This branch installs and runs the complete
+scheduler without any of them.
 
 ## Troubleshooting
 

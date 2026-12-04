@@ -76,7 +76,7 @@ memory — see the citations at the bottom.
 | Queue codes shown as literal text (`REQ`, `RDY`, etc.) | Faithful | These are the terms CA-7 operators actually see and use. |
 | `SSCN` as a term | OpenJES abbreviation | "Scheduled scan" is real CA-7 terminology; `SSCN` as a specific short label is OpenJES's own abbreviation for it, not a CA-7 term you'd see verbatim. |
 
-## The Assembler layer
+## The Assembler layer (separate branch)
 
 The entire V1.1 preview (`OJSRES`/`OJSJTE`/`OJSSTOP`, the CSA anchor,
 the circular queue) is **OpenJES invention** at the implementation

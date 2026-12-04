@@ -40,9 +40,9 @@ Five layers, each independently understandable:
 4. **ISPF screens** (`panels/` + their driver execs) — the CA-7-style
    operator interface: Job Definition, Job Monitor, Hold/Release,
    Demand, Run History, Job Flow, and Job Documentation.
-5. **V1.1 Assembler preview** (`asm/`) — an optional, separate,
-   higher-risk layer replacing timer-based polling with event-driven
-   wake-up. Off by default; see its own document before touching it.
+5. **Assembler preview** — an optional, higher-risk layer replacing
+   timer-based polling with event-driven wake-up. It is **not** in this
+   branch; see `asm-preview`.
 
 Two ways to get all of this onto an actual system: a self-unloading
 JCL deck (`dist/OJSBUILD.jcl`) or an AWS virtual tape image
@@ -100,13 +100,14 @@ JCL deck (`dist/OJSBUILD.jcl`) or an AWS virtual tape image
 - Job Flow — a rendered predecessor/successor tree, both directions,
   with `FLOW,JOB=` filtering to just what's relevant to one job
 
-**V1.1 Assembler preview**
+**V1.1 Assembler preview — separate branch**
 - A resident trigger task, a CS-protected circular queue, a
   termination exit, and a STOP utility — event-driven wake-up instead
   of timer polling. Two of its CVT fields (`CVTPTR`, `CVTSHRVM`) are
   sourced directly from the real MVS 3.8J mapping macro rather than
   guessed; several other details still need confirmation against an
-  actual running system — see `doc/v1-assembler-preview.md`.
+  actual running system — kept on the `asm-preview` branch together
+with the source. It is not part of this clean branch.
 
 **Distribution and installation**
 - Two self-unloading JCL decks and an AWS virtual tape — all
@@ -134,7 +135,7 @@ In short — genuinely faithful: calendar cycles, `WAITFOR=`/
 Documentation. Deliberately simplified: the `SCAN`/`LATE` mechanics,
 `WAITFORDS=`'s existence-only check. Entirely OpenJES's own
 invention: the specific module naming, Job Flow's tree rendering, the
-entire Assembler implementation. Real CA-7 features not built here at
+optional Assembler preview (separate branch). Real CA-7 features not built here at
 all: named/shared calendars, processing-date vs. calendar-date,
 virtual resource pools, forecasting, Workstation Networks.
 
@@ -176,10 +177,9 @@ caveats" section. The headline ones:
 - `OJSDOCX`'s surgical single-job update and every other writer's
   last-write-wins behavior mean concurrent edits from two screens at
   once can silently lose one side's change.
-- The V1.1 Assembler preview still has field-level details (exact
-  `IEFACTRT` parameter layout, the chosen CSA scan bound's
-  reasonableness, CS instruction availability) that only confirmation
-  against a real running system can resolve — the one category of
+- The optional Assembler preview (on `asm-preview`) still has
+  field-level details that only confirmation against a real running
+  system can resolve — the one category of
   open item this project can't close by itself.
 
 ## What's next
@@ -201,7 +201,7 @@ operator authorization.
 | `doc/CA7-FIDELITY.md` | Real CA-7 vs. OpenJES, feature by feature |
 | `doc/ROADMAP.md` | Candidate future work, by area |
 | `doc/NOTICE.md` | Educational-use scope and disclaimers |
-| `doc/v1-assembler-preview.md` | The Assembler layer's design and open risk items |
+| `doc/v1-assembler-preview.md` | Design/risk notes for the separate `asm-preview` branch |
 | `doc/OJS-TAPE-INDEX.txt` | What's in each file of the AWS tape image |
 | `doc/learning-platform/` | The 15-part curriculum itself |
 | This document | The map of all of the above |
