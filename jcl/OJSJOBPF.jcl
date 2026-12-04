@@ -1,0 +1,67 @@
+//OJSJOBPF JOB (OJS),'OJS JOBP PANEL FIX',CLASS=A,MSGCLASS=A,
+//             NOTIFY=&SYSUID
+//*--------------------------------------------------------------*
+//* REPLACES OJS.PANELS(OJSJOBP) WITH A )MODEL VERSION.            *
+//*                                                                *
+//* REASON: TBDISPL (USED BY OJSJOBED) REQUIRES THE TABLE DISPLAY  *
+//*         PANEL TO HAVE A )MODEL SECTION.  WITHOUT IT, TBDISPL   *
+//*         RETURNS RC=20 'PANEL "OJSJOBP" ERROR - TABLE DISPLAY   *
+//*         PANEL MUST HAVE A )MODEL SECTION' AND THE JOB          *
+//*         DEFINITION SCREEN NEVER APPEARS.                       *
+//*                                                                *
+//* THE DETAIL BLOCK IS NOW THE MODEL, SO ISPF DISPLAYS ONE JOB    *
+//* PER PAGE AND PF7/PF8 SCROLL THROUGH THE JOBS.                  *
+//*                                                                *
+//* SAFE TO RERUN - ./ REPLACE OVERWRITES THE MEMBER.              *
+//*--------------------------------------------------------------*
+//P1       EXEC PGM=IEBUPDTE,PARM=UPDATE
+//SYSPRINT DD SYSOUT=*
+//SYSUT1   DD DSN=OJS.PANELS,DISP=SHR
+//SYSUT2   DD DSN=OJS.PANELS,DISP=SHR
+//SYSIN    DD DATA,DLM=@@
+./ REPLACE NAME=OJSJOBP
+)ATTR DEFAULT(%+_)
+ %  TYPE(TEXT)  INTENS(HIGH) COLOR(WHITE)
+ +  TYPE(TEXT)  INTENS(LOW)  COLOR(BLUE)
+ _  TYPE(INPUT) INTENS(HIGH) COLOR(TURQ)  CAPS(ON)
+ @  TYPE(INPUT) INTENS(HIGH) COLOR(TURQ)  CAPS(ON) PAD(_)
+)BODY
+%OJSJOBP  ------------- OPENJES SCHEDULER - JOB DEFINITION -------------%
+%COMMAND ===>_ZCMD                                          +SCROLL===>_ZAMT
++
+)MODEL
++  JOB NAME . . . .@JOBNAME  +8   +STATUS (ACTIVE/HELD/CANCELLED)_JSTATUS
++  HELD UNTIL DATE .@HOLDDATE  +(YYYYMMDD - BLANK=INDEFINITE HOLD)
++
++  JCL DATASET . . .@DSN
++  JCL MEMBER  . . .@MEMBER
++
++  RUN TIME (HHMM) .@JTIME     +COND CODE LIMIT.@COND    +MAX RETRY.@MAXRTRY
++
++  SCHEDULE CYCLE  .@CYCLE   +(DAILY/WEEKLY/MONTHLY/QUARTERLY/
++                              +SEMIANNUAL/YEARLY/CUSTOM)
++
++    WEEKLY DAYS . .@DAYS      +(MON,TUE,WED,THU,FRI,SAT,SUN)
++    DAY OF MONTH  .@DOM       +(1-31 OR LAST)
++    MONTHS. . . . .@MONTHS    +(JAN,APR,JUL,OCT  ETC.)
++    CUSTOM DATES  .@DATES     +(YYYYMMDD,YYYYMMDD,...)
++
++  WAIT FOR JOB(S).@WAITFOR   +(COMMA LIST - ALL MUST COMPLETE
++                              +FIRST; BLANK IF TIME/CYCLE-TRIGGERED)
++  WAIT FOR DATA SET(S)@WFDS   +(COMMA LIST - ALL MUST EXIST;
++                              +CHECKED EVERY CYCLE, NO TIME= NEEDED)
++  WAIT FOR ANY OF.@WFANY      +(COMMA LIST - ANY ONE COMPLETING
++                              +IS ENOUGH; COMBINES WITH WAITFOR=)
++  DUE-OUT TIME. . .@DUEOUT    +(HHMM - PAST THIS AND NOT DONE = LATE)
++  NEXT JOB HINT . .@NEXTJOB   +(DOCUMENTATION ONLY)
++
++PF3=SAVE+RETURN  PF7=UP  PF8=DOWN  +COMMAND: ADD=NEW JOB  DEL=DELETE
+)INIT
+  IF (&ZAMT = ' ')
+    &ZAMT = 'PAGE'
+)REINIT
+)PROC
+  IF (&JSTATUS = ' ')
+    &JSTATUS = 'ACTIVE'
+)END
+@@

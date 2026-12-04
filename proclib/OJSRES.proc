@@ -1,0 +1,15 @@
+//OJSRES   PROC
+//*--------------------------------------------------------------*
+//* STARTED-TASK PROC FOR THE V1.1 ASSEMBLER PREVIEW RESIDENT     *
+//* TRIGGER TASK. CATALOG THIS INTO A PROCLIB YOUR SYSTEM SEARCHES *
+//* FOR START COMMANDS (E.G. SYS1.PROCLIB), THEN START IT WITH:    *
+//*     S OJSRES                                                   *
+//* STOP IT BY POSTING OJSASTOP IN THE ANCHOR AND ITS ECB - THERE  *
+//* IS NO COMPANION "STOP" UTILITY IN THIS PREVIEW; SEE             *
+//* doc/v1-assembler-preview.md for the operational gap this        *
+//* leaves and how to work around it in the meantime.                *
+//*--------------------------------------------------------------*
+//RUN      EXEC PGM=OJSRES,TIME=1440
+//STEPLIB  DD   DSN=OJS.LOADLIB,DISP=SHR
+//SYSUDUMP DD   SYSOUT=*
+//         PEND

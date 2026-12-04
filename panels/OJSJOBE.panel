@@ -1,0 +1,23 @@
+)ATTR DEFAULT(%+_)
+ %  TYPE(TEXT)  INTENS(HIGH) COLOR(WHITE)
+ +  TYPE(TEXT)  INTENS(LOW)  COLOR(BLUE)
+ _  TYPE(INPUT) INTENS(HIGH) COLOR(TURQ)  CAPS(ON)
+)BODY
+%OJSJOBE  ------------- OPENJES SCHEDULER - JOB DETAIL -----------%
++JOB NAME . . . : &JOBNAME
++STATUS . . . . : _JSTATUS     ++HELD DATE . : _HOLDDATE  +
++JCL DATA SET . : _DSN                                        +
++JCL MEMBER . . : _MEMBER   ++TIME . . . . . : _JTIME  +
++COND CODE . . : _COND  ++MAXRETRY . . : _MAXRTRY  +
++CYCLE . . . . : _CYCLE     ++DUE OUT . . . : _DUEOUT  +
++NEXT JOB . . . : _NEXTJOB    +
++DAYS . . . . . : _DAYS                        +
++DOM . . . . . : _DOM     ++MONTHS . . . . : _MONTHS      +
++DATES . . . . : _DATES               +
++WAITFOR (ALL) .: _WAITFOR                   +
++WAITFOR (ANY) .: _WFANY             +
++WAITFOR DSN . : _WFDS                    +
++PF3=CANCEL   ENTER=SAVE
+)INIT
+)PROC
+)END

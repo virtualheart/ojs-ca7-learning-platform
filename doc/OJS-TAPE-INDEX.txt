@@ -1,0 +1,88 @@
+OPENJES SCHEDULER (OJS) - DISTRIBUTION TAPE INDEX
+==================================================
+
+THIS INDEX IS STYLED AFTER THE CLASSIC "CBT TAPE" COMMUNITY
+CONTRIBUTION FORMAT (THE FREELY-DISTRIBUTED MVS/z/OS UTILITY
+ARCHIVE MAINTAINED BY ED JAFFE AND CONTRIBUTORS SINCE THE 1980S).
+THIS IS *NOT* PART OF THE OFFICIAL CBT TAPE COLLECTION AND IS NOT
+DISTRIBUTED BY OR AFFILIATED WITH IT - IT IS THIS PROJECT'S OWN
+DISTRIBUTION TAPE (dist/OJS-DIST.aws), FORMATTED IN THAT STYLE
+BECAUSE THE PROJECT'S OWN PROJECT.md ASKS FOR CBT-TAPE-LIKE
+DISTRIBUTION.
+
+--------------------------------------------------------------------
+FILE 001  DOCUMENTATION
+          OVERVIEW.md (the single all-in-one project summary),
+          README.md, this index, the V1.1 Assembler preview notes,
+          the single install walkthrough (INSTALL.md), the future-
+          features roadmap (ROADMAP.md), the CA-7 fidelity guide
+          (CA7-FIDELITY.md), and the educational-use NOTICE.
+--------------------------------------------------------------------
+FILE 002  REXX SCHEDULER CORE
+          OJSCHED, OJSSUB, OJSLOG, OJSCAL, OJSCYC, OJSHOLDR,
+          OJSDEMND, OJSPANEL, OJSJOBED, OJSMONX, OJSRERUN,
+          OJSRRTOP, OJSFORCE, OJSLRLX, OJSFLOWX, OJSDOCX, OJSFRCX.
+--------------------------------------------------------------------
+FILE 003  JES MONITOR UTILITIES
+          OJSMON (JES2 STATUS/OUTPUT polling and RC parsing).
+--------------------------------------------------------------------
+FILE 004  SAMPLE JCL
+          PAY001, REPORT01, ARCHIVE01, MONTHEND01, QTRCLS01,
+          MIDYEAR1, ANNUAL01, SPECIAL1 (calendar-cycle examples,
+          CYCLE=MONTHLY/QUARTERLY/SEMIANNUAL/YEARLY/CUSTOM); FEEDA01,
+          FEEDB01, MERGE01 (two-way multi-predecessor dependency
+          example); CLOSEUS1, CLOSEEU1, CLOSEAP1, GLCONSOL (three-way
+          multi-predecessor, deliberately no TIME=); PROCESS1,
+          MAKEFEED (dataset-trigger example, WAITFORDS=); MONITORA,
+          MONITORB, ALERT01 (OR-condition example, WAITFORANY=);
+          LATERPT1 (due-out/late-job example, DUEOUT=); and the
+          CA-7 Learning Platform capstone pipeline: EXTRACT1,
+          VALIDAT1, LOAD01, NOTIFY01, CLEANUP1 (a fully generic,
+          product-agnostic five-stage pipeline - see NOTICE.md).
+--------------------------------------------------------------------
+FILE 005  INSTALLATION JCL
+          OJSINST (one-time dataset allocation), OJSCHED.jcl
+          (runs one scheduler cycle), OJSBUILD.jcl (this tape's
+          own self-unloading companion deck).
+--------------------------------------------------------------------
+FILE 006  SOURCE CODE (COMBINED MASTER LISTING)
+          Every REXX module and every sample/capstone JCL member,
+          concatenated as one reference listing.
+--------------------------------------------------------------------
+FILE 007  ISPF PANELS & MESSAGES
+          OJSMENU, OJSJOBP, OJSMONP, OJSPRM, OJSRQD, OJSLRLP,
+          OJSFLOWP, OJSDOCP, OJSFRCP, OJSMSGS - the CA-7-style
+          screens and their message member.
+--------------------------------------------------------------------
+FILE 008  CA-7 LEARNING PLATFORM
+          The 15-part curriculum (orientation + 14 lessons,
+          doc/learning-platform/), teaching schedule definition,
+          dependencies (including multi-predecessor, OR-condition,
+          and dataset triggers), calendar cycles (including the
+          Forecast screen), hold/release/cancel, rerun/force-
+          complete, queue maintenance (LQ/RQMTS), run history (LH),
+          job flow structure (FLOW), job types and scheduled scan
+          (AUTO/RUN/DEMAND/SSCN), due-out/late-job tracking, building
+          a fully custom job from scratch (not from the sample set),
+          job documentation (CA-7's own "DB.3" concept), and a full
+          capstone multi-stage pipeline scenario - all runnable
+          against this same tape's content.
+--------------------------------------------------------------------
+
+NOT ON THIS TAPE (DELIBERATELY, SEE NOTICE.md AND
+doc/v1-assembler-preview.md):
+
+  THE V1.1 ASSEMBLER PREVIEW (asm/OJSANCH.copy, asm/OJSMAC.copy,
+  asm/OJSRES.asm, asm/OJSJTE.asm, jcl/OJSASM.jcl,
+  proclib/OJSRES.proc). This project would rather you fetch and
+  read those files individually - having already read the risk
+  notes in doc/v1-assembler-preview.md - than have them arrive
+  automatically as part of an "unpack everything" step. OJSJTE in
+  particular runs inside the address space of every terminating
+  job on whatever system it is activated on.
+
+--------------------------------------------------------------------
+UNLOAD NOTES: every numbered file except FILE001 carries embedded
+"./ ADD NAME=" control cards, so those can be fed straight into
+IEBUPDTE. FILE001 is plain documentation text with no control
+cards. See README.md for the three installation methods.

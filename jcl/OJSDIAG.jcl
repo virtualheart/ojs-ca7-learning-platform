@@ -1,0 +1,36 @@
+//OJSDIAG  JOB (OJS),'OJS DIAGNOSTIC PROBE',CLASS=A,MSGCLASS=A,
+//             NOTIFY=&SYSUID
+//*--------------------------------------------------------------*
+//* ASSEMBLES, LINK-EDITS, AND RUNS THE OJSDIAG DIAGNOSTIC PROBE  *
+//* IN ONE JOB - READ-ONLY, NEVER MODIFIES SHARED STORAGE. RUN     *
+//* THIS FIRST, BEFORE OJSASM.jcl, BEFORE ANYTHING ELSE IN THE     *
+//* V1.1 PREVIEW.                                                  *
+//*                                                                 *
+//* CHECK THE JOB LOG (SDSF's LOG PANEL, OR YOUR SYSTEM CONSOLE     *
+//* LOG - THIS IS WHERE WTO MESSAGES GO, NOT SYSOUT) FOR THE         *
+//* MESSAGES THIS PRODUCES. THE LAST ONE ACTUALLY PRINTED TELLS       *
+//* YOU EXACTLY WHERE THINGS STOPPED IF SOMETHING ABENDS - SEE         *
+//* doc/v1-assembler-preview.md FOR WHAT EACH MESSAGE MEANS.            *
+//*                                                                      *
+//* SAME IFOX00/ASMA90 CONSIDERATION AS OJSASM.jcl: THIS PROJECT'S        *
+//* PRIMARY TARGET IS MVS 3.8J (TK4-/TK5), PROGRAM NAME IFOX00 - THE       *
+//* DEFAULT BELOW. ON A LATER-GENERATION SYSTEM (OS/390, z/OS, OR ANY       *
+//* HLASM-BASED SYSTEM), CHANGE PGM=IFOX00 TO PGM=ASMA90 IN THE ASMDIAG      *
+//* STEP BELOW.                                                              *
+//*--------------------------------------------------------------*
+//ASMDIAG  EXEC PGM=IFOX00,PARM='OBJ,NODECK'
+//SYSLIB   DD   DSN=OJS.ASM,DISP=SHR
+//SYSLIN   DD   DSN=&&OBJDIAG,DISP=(NEW,PASS),UNIT=SYSDA,
+//              SPACE=(TRK,(5,5)),DCB=(RECFM=FB,LRECL=80,BLKSIZE=400)
+//SYSUT1   DD   UNIT=SYSDA,SPACE=(TRK,(10,10))
+//SYSPRINT DD   SYSOUT=*
+//SYSIN    DD   DSN=OJS.ASM(OJSDIAG),DISP=SHR
+//*
+//LKEDDIAG EXEC PGM=IEWL,PARM='LIST,MAP'
+//SYSLIN   DD   DSN=&&OBJDIAG,DISP=(OLD,DELETE)
+//SYSLMOD  DD   DSN=OJS.LOADLIB(OJSDIAG),DISP=SHR
+//SYSPRINT DD   SYSOUT=*
+//SYSUT1   DD   UNIT=SYSDA,SPACE=(TRK,(5,5))
+//*
+//RUNDIAG  EXEC PGM=OJSDIAG
+//STEPLIB  DD   DSN=OJS.LOADLIB,DISP=SHR

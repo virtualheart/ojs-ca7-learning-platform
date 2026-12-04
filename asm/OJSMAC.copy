@@ -1,0 +1,106 @@
+*********************************************************************
+* MEMBER   : OJSMAC                                                  
+* PROJECT  : OpenJES Scheduler (OJS) - V1.1 ASSEMBLER PREVIEW        
+* FUNCTION : Small reusable macros shared by OJSRES and OJSJTE, so    
+*            the standard entry/exit linkage and anchor-lookup code   
+*            is written once rather than copy-pasted into both       
+*            modules - "keep modules small and independent" applied  
+*            to Assembler.                                           
+*********************************************************************
+
+*---------------------------------------------------------------------
+* OJSPROLG - STANDARD SUBROUTINE PROLOGUE.
+*   Saves the caller's registers into the standard 18-word save area
+*   pointed to by R13, establishes our own save area chain, and
+*   sets up base-register addressability for this CSECT.
+*   &BASE  - register to use as this module's base register
+*   &SAVE  - address (label) of this module's own 18-word save area
+---------------------------------------------------------------------*
+         MACRO
+         OJSPROLG &BASE,&SAVE
+         STM   R14,R12,12(R13)     SAVE CALLER'S REGS IN CALLER'S AREA
+         LR    &BASE,R15           ESTABLISH OUR BASE REGISTER
+         USING *,&BASE
+         LA    R15,&SAVE           POINT TO OUR OWN SAVE AREA
+         ST    R13,4(R15)          FORWARD CHAIN: OURS -> CALLER'S
+         ST    R15,8(R13)          BACKWARD CHAIN: CALLER'S -> OURS
+         LR    R13,R15             R13 NOW ADDRESSES OUR SAVE AREA
+         MEND
+
+*---------------------------------------------------------------------
+* OJSEPILG - STANDARD SUBROUTINE EPILOGUE.
+*   Restores the caller's save-area chain and registers, then returns.
+*   &RC - return code to load into R15 before returning (may be a
+*         register name or a literal; defaults to leaving R15 alone)
+---------------------------------------------------------------------*
+         MACRO
+         OJSEPILG &RC
+         L     R13,4(R13)          RESTORE CALLER'S SAVE AREA ADDRESS
+.IFRC    AIF   ('&RC' EQ '').NORC
+         LA    R15,&RC
+.NORC    ANOP
+         L     R14,12(R13)         RESTORE CALLER'S RETURN ADDRESS
+         LM    R0,R12,20(R13)      RESTORE CALLER'S REGS 0-12
+         BR    R14                 RETURN
+         MEND
+
+*---------------------------------------------------------------------
+* OJSFANCH - LOCATE THE OJS COMMON-STORAGE ANCHOR BLOCK.
+*   Scans forward from the CSA origin (as described by the CVT) for
+*   the OJSANCH eyecatcher, bounded by a fixed safety limit so a
+*   missing anchor can never scan indefinitely. Leaves the anchor's
+*   address in &AREG, or zero if not found (caller MUST check for
+*   zero before using it).
+*
+*   SOURCED, NOT GUESSED: CVTPTR (absolute location 16, the fixed
+*   pointer to the CVT) and CVTSHRVM ("lowest address of shared
+*   virtual storage area - this address will be the beginning of the
+*   Common Service Area (CSA)") are both real, documented fields from
+*   the actual MVS 3.8J CVT mapping macro - not illustrative
+*   placeholders. This macro assumes the CALLING module has already
+*   invoked the real system CVT macro (CVT DSECT=YES,LIST=NO - a
+*   completely standard, expected macro call available in any MVS
+*   system's macro library) to generate the CVT DSECT, rather than
+*   this project maintaining its own hand-copied field offsets - safer
+*   and automatically correct for whatever system actually assembles
+*   this, rather than a fixed offset this project computed once and
+*   might have gotten wrong for your specific system/release.
+*
+*   STILL GENUINELY OPEN: this project could not find one single,
+*   universally-documented CVT field for "CSA length" - unlike CSA's
+*   origin, its size is dynamically managed by the Virtual Storage
+*   Manager (VSM) rather than exposed as a simple fixed field. Rather
+*   than invent a placeholder field name that would look more
+*   confirmed than it is, OJSASCAN below is an honestly-labeled fixed
+*   scan bound this project chose (not a real CVT field) - generous
+*   enough to find a small anchor block GETMAIN'd early in CSA, but
+*   bounded so a missing anchor can never cause unbounded scanning.
+*   Confirm this bound is reasonable for how CSA is actually
+*   suballocated on your system before relying on it.
+*   &AREG - register to receive the anchor's address (or zero)
+*   &WREG - scratch register, clobbered (holds remaining scan budget)
+---------------------------------------------------------------------*
+OJSASCAN EQU   65536       CHOSEN SAFETY BOUND, BYTES - NOT A CVT FIELD
+         MACRO
+         OJSFANCH &AREG,&WREG
+         L     &AREG,CVTPTR        CVT ADDRESS - ABSOLUTE LOCATION 16,
+*                                  DEFINED BY THE REAL CVT MACRO ITSELF
+         USING CVT,&AREG           CALLER MUST HAVE INVOKED THE REAL
+*                                  "CVT DSECT=YES,LIST=NO" MACRO ONCE
+         L     &AREG,CVTSHRVM      CSA ORIGIN - CONFIRMED FIELD NAME
+         DROP  CVT
+         LTR   &AREG,&AREG
+         BZ    OJSFA90             NO CSA ORIGIN KNOWN - GIVE UP
+         LA    &WREG,OJSASCAN      BOUNDED SCAN BUDGET (SEE HEADER)
+OJSFA10  DS    0H
+         C     &WREG,=F'8'         AT LEAST 8 BYTES LEFT TO CHECK?
+         BL    OJSFA90             NO - EXHAUSTED SCAN BOUND, NOT FOUND
+         CLC   0(8,&AREG),=CL8'OJSANCH2'
+         BE    OJSFA99             FOUND IT - &AREG POINTS TO IT
+         LA    &AREG,8(&AREG)      ADVANCE SCAN POINTER
+         S     &WREG,=F'8'         DECREMENT REMAINING SCAN BUDGET
+         B     OJSFA10
+OJSFA90  DS    0H
+         SLR   &AREG,&AREG         RETURN ZERO - NOT FOUND
+OJSFA99  DS    0H
+         MEND
